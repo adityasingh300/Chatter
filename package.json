@@ -1,0 +1,50 @@
+{
+  "name": "chatter",
+  "version": "1.1.0",
+  "description": "Real-time multi-channel chat application with WebSocket, SQLite, interactive bots, and Markdown support.",
+  "author": "Aditya Kumar <https://www.linkedin.com/in/aditya-kumar6/>",
+  "license": "MIT",
+  "module": "index.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch index.ts",
+    "start": "node index.ts",
+    "test": "node --test tests/chatter.test.ts",
+    "bun:dev": "bun run --watch index.ts",
+    "bun:start": "SCHEMA_PATH=./src/db/schema.sql bun run ./build.index.js",
+    "css:watch": "bunx @tailwindcss/cli -i ./public/css/input.css -o ./public/css/tailwind.css --watch",
+    "css:build": "bunx @tailwindcss/cli -i ./public/css/input.css -o ./public/css/tailwind.css --minify",
+    "build": "bun build --minify --target=bun ./index.ts --outfile ./build.index.js && bun run css:build",
+    "b.linux-base": "bun build --compile --minify --target=bun-linux-x64-baseline ./index.ts --outfile ./exec/linux-x64-baseline",
+    "b.linux-modern": "bun build --compile --minify --target=bun-linux-x64-modern ./index.ts --outfile ./exec/linux-x64-modern",
+    "b.windows-base": "bun build --compile --minify --target=bun-windows-x64-baseline ./index.ts --outfile ./exec/windows-x64-baseline",
+    "b.windows-modern": "bun build --compile --minify --target=bun-windows-x64-modern ./index.ts --outfile ./exec/windows-x64-modern",
+    "b.darwin-base": "bun build --compile --minify --target=bun-darwin-x64-baseline ./index.ts --outfile ./exec/darwin-x64-baseline",
+    "b.darwin-modern": "bun build --compile --minify --target=bun-darwin-x64-modern ./index.ts --outfile ./exec/darwin-x64-modern",
+    "b.all": "bun run b.linux-base && bun run b.linux-modern && bun run b.windows-base && bun run b.windows-modern && bun run b.darwin-base && bun run b.darwin-modern",
+    "pm2-start": "pm2 start --name chatter --interpreter ~/.bun/bin/bun ./build.index.js",
+    "pm2-stop": "pm2 stop chatter",
+    "pm2-restart": "pm2 restart chatter --update-env",
+    "pm2-startup": "pm2 save && pm2 startup",
+    "build-dist": "bun run build && rm -rf dist && bun run ./scripts/compile.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.14",
+    "bun-types": "^1.3.14"
+  },
+  "peerDependencies": {
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@tailwindcss/postcss": "^4.3.2",
+    "@tailwindcss/typography": "^0.5.20",
+    "@types/bcryptjs": "^3.0.0",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^17.4.2",
+    "node-fetch": "^3.3.2",
+    "node-html-parser": "^9.0.0",
+    "postcss": "^8.5.19",
+    "sharp": "^0.35.3",
+    "tailwindcss": "^4.3.2"
+  }
+}

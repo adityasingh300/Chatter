@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en" class="h-full">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Chatter</title>
+        <script>
+            let theme = localStorage.getItem("chatter_theme");
+            if (theme) {
+                theme = JSON.parse(theme);
+            } else {
+                theme = window.matchMedia("(prefers-color-scheme: dark)")
+                    .matches
+                    ? "dark"
+                    : "light";
+            }
+            if (theme === "dark") {
+                document.documentElement.classList.add("dark");
+            }
+        </script>
+        <style>
+            body {
+                visibility: hidden;
+            }
+            .theme-loaded body {
+                visibility: visible;
+            }
+        </style>
+        <link href="/public/css/tailwind.css" rel="stylesheet" />
+        <link href="/public/css/custom.css" rel="stylesheet" />
+        <link
+            rel="icon"
+            type="image/png"
+            href="/public/favicon/favicon-96x96.png"
+            sizes="96x96"
+        />
+        <link
+            rel="icon"
+            type="image/svg+xml"
+            href="/public/favicon/favicon.svg"
+        />
+        <link rel="shortcut icon" href="/public/favicon/favicon.ico" />
+        <link
+            rel="apple-touch-icon"
+            sizes="180x180"
+            href="/public/favicon/apple-touch-icon.png"
+        />
+        <meta name="apple-mobile-web-app-title" content="Chatter" />
+        <link rel="manifest" href="/public/favicon/site.webmanifest" />
+        <script src="/public/js/marked.min.js"></script>
+        <script
+            type="module"
+            src="/public/pages/index/modules/main.js"
+        ></script>
+        <script>
+            requestAnimationFrame(() => {
+                document.documentElement.classList.add("theme-loaded");
+            });
+        </script>
+    </head>
+    <body
+        class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 h-full flex flex-col overflow-hidden"
+    >
+        <!-- Header -->
+        <header
+            class="bg-white dark:bg-gray-800 shadow-xs border-b border-gray-200 dark:border-gray-700"
+        >
+            <div
+                class="w-full mx-auto px-4 sm:px-4 lg:px-4 py-3 flex justify-between items-center gap-3 flex-wrap"
+            >
+                <div class="flex items-center gap-3">
+                    <h1 class="text-xl sm:text-2xl font-semibold">Chatter</h1>
+                    <span
+                        id="current-room-title"
+                        class="text-sm font-medium text-blue-600 dark:text-blue-400 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-md"
+                    >#general</span>
+                    <span
+                        id="current-user-badge"
+                        class="hidden text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-md"
+                    ></span>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="flex items-center gap-2 flex-1 max-w-md">
+                    <input
+                        id="search-input"
+                        type="search"
+                        placeholder="Search messages in channel..."
+                        class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-sm text-gray-900 dark:text-gray-100 rounded-lg px-3 py-1.5 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                    />
+                    <button
+                        id="clear-search-btn"
+                        type="button"
+                        class="hidden text-xs bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 px-2 py-1.5 rounded-lg cursor-pointer"
+                    >
+                        Clear
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <button
+                            id="reconnect-button"
+                            class="hidden bg-blue-500 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 text-white px-2 py-1 rounded-lg transition-colors duration-200 text-sm"
+                        >
+                            Retry
+                        </button>
+                        <div
+                            id="connection-status"
+                            class="h-2 w-2 rounded-full bg-yellow-500"
+                        ></div>
+                        <span
+                            id="connection-text"
+                            class="text-sm text-yellow-600 dark:text-yellow-400"
+                            >Loading...</span
+                        >
+                    </div>
+
+                    <button
+                        id="settings-button"
+                        class="h-10 w-10 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 p-2 rounded-lg transition-colors duration-200 cursor-pointer"
+                        aria-label="Open settings"
+                    >
+                        <img
+                            src="/public/images/settings.svg"
+                            alt="Settings"
+                            class="dark:invert"
+                        />
+                    </button>
+                    <a
+                        href="/logout"
+                        class="h-10 flex justify-center items-center bg-red-500 hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors duration-200 text-sm cursor-pointer"
+                    >
+                        Logout
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Area -->
+        <div class="flex-1 flex overflow-hidden min-h-0">
+            <!-- Mobile Menu Button -->
+            <button
+                id="mobile-menu-button"
+                class="lg:hidden fixed top-18 left-4 z-50 bg-white dark:bg-gray-800 p-2 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 transition-transform duration-300 ease-in-out transform"
+                aria-label="Toggle menu"
+            >
+                <span class="sr-only">Toggle menu</span>
+                <img
+                    class="w-6 h-6 hidden dark:invert"
+                    id="close-icon"
+                    src="/public/images/x.svg"
+                />
+                <img
+                    class="w-6 h-6 dark:invert"
+                    id="menu-icon"
+                    src="/public/images/menu.svg"
+                />
+            </button>
+
+            <!-- Sidebar -->
+            <aside
+                id="sidebar"
+                class="fixed inset-y-0 left-0 transform -translate-x-full lg:translate-x-0 lg:relative lg:inset-auto lg:w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col min-h-0 transition-transform duration-300 ease-in-out z-40 mt-16 lg:mt-0 w-64"
+            >
+                <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+                    <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">
+                        Channels
+                    </h2>
+                    <div id="channels-list" class="space-y-1 mb-3"></div>
+                    <form id="create-channel-form" class="flex gap-1">
+                        <input
+                            id="new-channel-input"
+                            type="text"
+                            placeholder="new-channel"
+                            maxlength="32"
+                            class="flex-1 min-w-0 text-xs bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-md px-2 py-1 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+                        />
+                        <button
+                            type="submit"
+                            class="text-xs bg-blue-500 hover:bg-blue-600 text-white px-2.5 py-1 rounded-md cursor-pointer"
+                            title="Create channel"
+                        >
+                            +
+                        </button>
+                    </form>
+                </div>
+
+                <div
+                    class="p-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0"
+                >
+                    <h2 id="users-count-label" class="text-lg font-semibold">Users</h2>
+                </div>
+                <div id="users-list" class="flex-1 overflow-y-auto p-4 min-h-0"></div>
+            </aside>
+
+            <!-- Main Chat -->
+            <main
+                class="flex-1 px-4 sm:px-4 lg:px-6 py-4 sm:py-4 lg:py-6 flex flex-col min-h-0 overflow-hidden"
+            >
+                <div
+                    id="search-banner"
+                    class="hidden mb-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/30 text-sm text-blue-600 dark:text-blue-400"
+                ></div>
+
+                <!-- Messages Container -->
+                <div
+                    id="messages"
+                    class="prose prose-p:my-0 prose-img:rounded-lg prose-img:max-h-60 prose-a:text-blue-500 dark:prose-invert max-w-none flex-1 bg-white dark:bg-gray-800 rounded-xl shadow-xs border border-gray-200 dark:border-gray-700 p-4 overflow-y-auto min-h-0"
+                    style="display: none"
+                >
+                    <div
+                        id="empty-state"
+                        class="hidden text-gray-500 dark:text-gray-400 text-sm h-6"
+                    >
+                        No messages yet. Start the conversation or try !help!
+                    </div>
+                </div>
+
+                <!-- Loading State for Messages -->
+                <div
+                    id="messages-loading"
+                    class="flex-1 bg-white dark:bg-gray-800 rounded-xl shadow-xs border border-gray-200 dark:border-gray-700 p-4 flex items-center justify-center min-h-0"
+                >
+                    <div class="flex items-center space-x-3">
+                        <img
+                            src="/public/images/spinner.svg"
+                            alt="Loading..."
+                            class="w-6 h-6"
+                        />
+                        <span class="text-gray-500 dark:text-gray-400"
+                            >Loading messages...</span
+                        >
+                    </div>
+                </div>
+
+                <!-- Typing Indicator -->
+                <div
+                    id="typing-indicator"
+                    class="text-gray-500 dark:text-gray-400 text-sm h-6 max-h-6 mt-2 mb-1"
+                ></div>
+
+                <!-- Quick Bot Commands -->
+                <div class="flex items-center gap-2 flex-wrap mb-2">
+                    <span class="text-xs text-gray-500 dark:text-gray-400">Bots:</span>
+                    <button type="button" class="cmd-chip" data-bot-cmd="!help">!help</button>
+                    <button type="button" class="cmd-chip" data-bot-cmd="!hello">!hello</button>
+                    <button type="button" class="cmd-chip" data-bot-cmd="!time">!time</button>
+                    <button type="button" class="cmd-chip" data-bot-cmd="!roll">!roll</button>
+                    <button type="button" class="cmd-chip" data-bot-cmd="!flip">!flip</button>
+                    <button type="button" class="cmd-chip" data-bot-cmd="!stats">!stats</button>
+                </div>
+
+                <!-- Message Input -->
+                <div
+                    class="bg-white dark:bg-gray-800 rounded-xl shadow-xs border border-gray-200 dark:border-gray-700 p-4"
+                >
+                    <form id="message-form" class="flex gap-2">
+                        <textarea
+                            disabled
+                            id="message-input"
+                            class="flex-1 resize-none bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 text-gray-900 dark:text-gray-100 rounded-lg px-4 py-2 focus:outline-hidden focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 transition-colors duration-200 min-h-[2.5rem] max-h-[150px] overflow-y-auto"
+                            placeholder="Type a message (Markdown supported) or !help..."
+                            rows="1"
+                        ></textarea>
+                        <div class="flex items-center gap-2">
+                            <label class="relative cursor-pointer">
+                                <input
+                                    type="file"
+                                    id="file-upload"
+                                    class="hidden"
+                                    accept="image/*"
+                                />
+                                <div
+                                    id="upload-button"
+                                    class="p-2 rounded-lg bg-blue-500 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    <img
+                                        id="upload-icon"
+                                        src="/public/images/image.svg"
+                                        alt="Upload image"
+                                        class="w-6 h-6"
+                                    />
+                                    <img
+                                        id="upload-loader"
+                                        src="/public/images/spinner.svg"
+                                        alt="Uploading..."
+                                        class="w-6 h-6 hidden"
+                                    />
+                                </div>
+                            </label>
+                            <button
+                                disabled
+                                type="submit"
+                                class="bg-blue-500 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                Send
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </main>
+        </div>
+
+        <!-- Settings Modal -->
+        <div
+            id="settings-modal"
+            class="fixed inset-0 z-50 overflow-auto bg-black/50 backdrop-blur-sm hidden"
+        >
+            <div class="flex items-center justify-center min-h-screen">
+                <div
+                    class="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-6 max-w-md w-full relative"
+                >
+                    <h2 class="text-2xl font-semibold mb-4">Settings</h2>
+                    <button
+                        id="close-settings-modal"
+                        class="absolute top-2 right-2 cursor-pointer text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                    >
+                        <img
+                            src="/public/images/x.svg"
+                            alt="Close"
+                            class="dark:invert"
+                        />
+                    </button>
+
+                    <div class="mb-4">
+                        <label
+                            for="theme-select"
+                            class="block text-gray-700 dark:text-gray-300 mb-2"
+                            >Theme</label
+                        >
+                        <select
+                            id="theme-select"
+                            class="w-full p-2 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
+                        >
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label
+                            for="notification-select"
+                            class="block text-gray-700 dark:text-gray-300 mb-2"
+                            >Notifications</label
+                        >
+                        <select
+                            id="notification-select"
+                            class="w-full p-2 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
+                        >
+                            <option value="always">Always</option>
+                            <option value="unfocused">Unfocused</option>
+                            <option value="never">Never</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label
+                            for="sound-select"
+                            class="block text-gray-700 dark:text-gray-300 mb-2"
+                            >Sound</label
+                        >
+                        <select
+                            id="sound-select"
+                            class="w-full p-2 border rounded dark:bg-gray-700 dark:border-gray-600 dark:text-gray-100"
+                        >
+                            <option value="always">Always</option>
+                            <option value="unfocused">Unfocused</option>
+                            <option value="never">Never</option>
+                        </select>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button
+                            id="save-settings-button"
+                            class="bg-blue-500 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 text-white px-4 py-2 rounded-md transition-colors duration-200 cursor-pointer"
+                        >
+                            Save Settings
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>
